@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UP Board Student Result Analysis</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460); min-height: 100vh; padding: 20px; }
+        .header { text-align: center; color: white; padding: 30px 0 20px; }
+        .header h1 { font-size: 28px; margin-bottom: 6px; }
+        .header p { font-size: 14px; opacity: 0.7; }
+        .nav { display: flex; justify-content: center; gap: 12px; margin-bottom: 20px; }
+        .nav a { color: white; text-decoration: none; padding: 8px 20px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.3); font-size: 13px; transition: all 0.3s; }
+        .nav a:hover, .nav a.active { background: white; color: #0f3460; }
+        .card { background: white; border-radius: 16px; padding: 28px; max-width: 750px; margin: 0 auto 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); }
+        .card h2 { font-size: 16px; color: #1a1a2e; margin-bottom: 18px; border-left: 4px solid #0f3460; padding-left: 10px; }
+        .row { display: flex; gap: 15px; flex-wrap: wrap; }
+        .form-group { flex: 1; min-width: 140px; margin-bottom: 15px; }
+        label { display: block; font-size: 13px; font-weight: 600; color: #444; margin-bottom: 6px; }
+        select, input { width: 100%; padding: 10px 14px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 14px; outline: none; transition: border-color 0.3s; background: #fafafa; }
+        select:focus, input:focus { border-color: #0f3460; background: white; }
+        .subjects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-top: 5px; }
+        .subject-input { background: #f8f9ff; border-radius: 10px; padding: 12px; }
+        .subject-input label { color: #0f3460; font-weight: 700; font-size: 13px; }
+        .subject-input input { margin-top: 6px; }
+        .btn { width: 100%; padding: 14px; background: linear-gradient(135deg, #0f3460, #16213e); color: white; border: none; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 10px; transition: opacity 0.3s; }
+        .btn:hover { opacity: 0.88; }
+        .btn-sm { padding: 8px 18px; font-size: 13px; border-radius: 8px; width: auto; }
+        .result-banner { text-align: center; padding: 22px; border-radius: 14px; margin-bottom: 20px; }
+        .pass-banner { background: linear-gradient(135deg, #d4edda, #c3e6cb); border: 2px solid #28a745; }
+        .fail-banner { background: linear-gradient(135deg, #f8d7da, #f5c6cb); border: 2px solid #dc3545; }
+        .result-banner h2 { font-size: 26px; margin-bottom: 8px; }
+        .pass-banner h2 { color: #155724; }
+        .fail-banner h2 { color: #721c24; }
+        .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+        .summary-item { background: #f8f9ff; border-radius: 12px; padding: 14px; text-align: center; border: 1px solid #e8ecff; }
+        .summary-item .val { font-size: 20px; font-weight: 800; color: #0f3460; }
+        .summary-item .lbl { font-size: 11px; color: #888; font-weight: 600; text-transform: uppercase; margin-top: 4px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 20px; }
+        th { background: #0f3460; color: white; padding: 10px 12px; text-align: left; font-size: 12px; text-transform: uppercase; }
+        td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; }
+        tr:hover td { background: #f8f9ff; }
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+        .badge-pass { background: #d4edda; color: #155724; }
+        .badge-fail { background: #f8d7da; color: #721c24; }
+        .badge-grade { background: #0f3460; color: white; }
+        .insight-box { background: #f0f4ff; border-radius: 12px; padding: 16px; margin-bottom: 15px; border-left: 4px solid #0f3460; }
+        .insight-box h4 { color: #0f3460; font-size: 14px; margin-bottom: 8px; }
+        .insight-box p { font-size: 13px; color: #444; margin-bottom: 5px; }
+        .insight-box span { font-weight: 700; color: #0f3460; }
+        .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .chart-box { background: #f8f9ff; border-radius: 12px; padding: 16px; }
+        .chart-box h4 { font-size: 13px; color: #0f3460; margin-bottom: 10px; font-weight: 700; }
+        #subjects-section, #result-section { display: none; }
+        .step-badge { background: #0f3460; color: white; border-radius: 50%; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; margin-right: 8px; }
+    </style>
+</head>
+<body>
+<div class="header">
+    <h1>🎓 UP Board Result Analysis System</h1>
+    <p>Class 1 se 12 tak — Complete Performance Analysis</p>
+</div>
+<div class="nav">
+    <a href="/" class="active">🎓 Student</a>
+    <a href="/teacher">👨‍🏫 Teacher Dashboard</a>
+</div>
+
+<!-- Step 1 -->
+<div class="card">
+    <h2><span class="step-badge">1</span> Student & Class Details</h2>
+    <div class="row">
+        <div class="form-group">
+            <label>Student Name</label>
+            <input type="text" id="student-name" placeholder="Poora naam likhein">
+        </div>
+        <div class="form-group">
+            <label>Roll Number</label>
+            <input type="text" id="roll-no" placeholder="Roll number">
+        </div>
+    </div>
+    <div class="row">
+        <div class="form-group">
+            <label>Class</label>
+            <select id="class-select" onchange="onClassChange()">
+                <option value="">-- Class Chuniye --</option>
+                <option value="1">Class 1</option><option value="2">Class 2</option>
+                <option value="3">Class 3</option><option value="4">Class 4</option>
+                <option value="5">Class 5</option><option value="6">Class 6</option>
+                <option value="7">Class 7</option><option value="8">Class 8</option>
+                <option value="9">Class 9</option><option value="10">Class 10</option>
+                <option value="11">Class 11</option><option value="12">Class 12</option>
+            </select>
+        </div>
+        <div class="form-group" id="stream-group" style="display:none;">
+            <label>Stream</label>
+            <select id="stream-select" onchange="loadSubjects()">
+                <option value="science">Science</option>
+                <option value="commerce">Commerce</option>
+                <option value="arts">Arts</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Exam Type</label>
+            <select id="exam-type">
+                <option value="Unit Test 1">Unit Test 1</option>
+                <option value="Unit Test 2">Unit Test 2</option>
+                <option value="Mid Term">Mid Term</option>
+                <option value="Pre Board">Pre Board</option>
+                <option value="Final">Final Exam</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+<!-- Step 2 -->
+<div class="card" id="subjects-section">
+    <h2><span class="step-badge">2</span> Subject-wise Marks Daalo</h2>
+    <div class="subjects-grid" id="subjects-grid"></div>
+    <button class="btn" onclick="analyzeResult()">🔍 Result Analyze Karo</button>
+</div>
+
+<!-- Result -->
+<div class="card" id="result-section">
+    <h2>📊 Complete Result Analysis</h2>
+    <div id="result-content"></div>
+</div>
+
+<script>
+    let currentResultId = null;
+    let barChart = null, pieChart = null, lineChart = null;
+
+    function getClassKey() {
+        const cls = document.getElementById('class-select').value;
+        if (!cls) return null;
+        if (cls === '11' || cls === '12') {
+            return `${cls}_${document.getElementById('stream-select').value}`;
+        }
+        return cls;
+    }
+
+    function onClassChange() {
+        const cls = document.getElementById('class-select').value;
+        document.getElementById('stream-group').style.display = (cls === '11' || cls === '12') ? 'block' : 'none';
+        if (cls) loadSubjects();
+    }
+
+    function loadSubjects() {
+        const classKey = getClassKey();
+        if (!classKey) return;
+        fetch('/get_subjects', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({class_key: classKey})
+        }).then(r => r.json()).then(data => {
+            const grid = document.getElementById('subjects-grid');
+            grid.innerHTML = '';
+            data.subjects.forEach(sub => {
+                grid.innerHTML += `<div class="subject-input">
+                    <label>${sub}</label>
+                    <input type="number" id="marks_${sub}" min="0" max="100" placeholder="0-100">
+                </div>`;
+            });
+            document.getElementById('subjects-section').style.display = 'block';
+            document.getElementById('result-section').style.display = 'none';
+        });
+    }
+
+    async function analyzeResult() {
+        const name = document.getElementById('student-name').value.trim();
+        const rollNo = document.getElementById('roll-no').value.trim();
+        const classKey = getClassKey();
+        const examType = document.getElementById('exam-type').value;
+        if (!name || !rollNo || !classKey) { alert('Naam, Roll No aur Class zaroori hai!'); return; }
+
+        const inputs = document.querySelectorAll('#subjects-grid input');
+        const marks = {};
+        let valid = true;
+        inputs.forEach(inp => {
+            const sub = inp.id.replace('marks_', '');
+            const val = parseInt(inp.value);
+            if (isNaN(val) || val < 0 || val > 100) valid = false;
+            marks[sub] = val || 0;
+        });
+        if (!valid) { alert('Sahi marks daalo (0-100)!'); return; }
+
+        // Add student
+        const cls = classKey.split('_')[0];
+        const stream = classKey.includes('_') ? classKey.split('_')[1] : null;
+        const addRes = await fetch('/add_student', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({name, roll_no: rollNo, class_num: cls, stream})
+        }).then(r => r.json());
+
+        // Get student id
+        const studentsRes = await fetch('/get_students', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({class_key: classKey})
+        }).then(r => r.json());
+
+        const student = studentsRes.students.find(s => s.roll_no === rollNo);
+        if (!student) { alert('Student nahi mila!'); return; }
+
+        // Save result
+        const saveRes = await fetch('/save_result', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({student_id: student.id, exam_type: examType, marks, class_key: classKey})
+        }).then(r => r.json());
+
+        currentResultId = saveRes.result_id;
+
+        // Get full result
+        const data = await fetch(`/get_result/${currentResultId}`).then(r => r.json());
+        showResult(data);
+    }
+
+    function showResult(data) {
+        const sec = document.getElementById('result-section');
+        const content = document.getElementById('result-content');
+        sec.style.display = 'block';
+
+        const bannerClass = data.result.overall_pass ? 'pass-banner' : 'fail-banner';
+        const resultText = data.result.overall_pass ? '✅ PASS' : '❌ FAIL';
+
+        let rows = '';
+        data.subjects.forEach(r => {
+            rows += `<tr>
+                <td><b>${r.subject}</b></td>
+                <td>${r.marks}/100</td>
+                <td>${r.marks}%</td>
+                <td><span class="badge badge-grade">${r.grade}</span></td>
+                <td><span class="badge ${r.passed ? 'badge-pass' : 'badge-fail'}">${r.passed ? 'Pass' : 'Fail'}</span></td>
+                <td style="font-size:12px;color:#666;">${r.feedback}</td>
+            </tr>`;
+        });
+
+        let trendHTML = '';
+        if (data.trend && data.trend.length > 1) {
+            trendHTML = `<div class="chart-box"><h4>📈 Performance Trend</h4><canvas id="lineChart"></canvas></div>`;
+        }
+
+        content.innerHTML = `
+            <div class="result-banner ${bannerClass}">
+                <h2>${resultText}</h2>
+                <p style="font-size:15px;margin-top:4px;">${data.result.division} | ${data.student.name} | Roll: ${data.student.roll_no}</p>
+            </div>
+            <div class="summary-grid">
+                <div class="summary-item"><div class="val">${data.result.total_marks}/${data.result.total_max}</div><div class="lbl">Total Marks</div></div>
+                <div class="summary-item"><div class="val">${data.result.percentage}%</div><div class="lbl">Percentage</div></div>
+                <div class="summary-item"><div class="val">#${data.rank}</div><div class="lbl">Class Rank</div></div>
+                <div class="summary-item"><div class="val">${data.class_avg}%</div><div class="lbl">Class Average</div></div>
+            </div>
+            <table>
+                <thead><tr><th>Subject</th><th>Marks</th><th>%</th><th>Grade</th><th>Status</th><th>Feedback</th></tr></thead>
+                <tbody>${rows}</tbody>
+            </table>
+            <div class="charts-grid">
+                <div class="chart-box"><h4>📊 Subject-wise Marks</h4><canvas id="barChart"></canvas></div>
+                <div class="chart-box"><h4>🥧 Pass/Fail Distribution</h4><canvas id="pieChart"></canvas></div>
+                ${trendHTML}
+            </div>
+            <div class="insight-box">
+                <h4>💡 Smart Insights</h4>
+                <p>💪 <span>Strongest Subject:</span> ${data.strong_subject}</p>
+                <p>📚 <span>Needs Improvement:</span> ${data.weak_subject}</p>
+                <p>🎯 <span>Division:</span> ${data.result.division}</p>
+                <p>📈 <span>Class Average:</span> ${data.class_avg}%  |  <span>Your Score:</span> ${data.result.percentage}%  |  
+                ${data.result.percentage >= data.class_avg ? '🟢 Above Average' : '🔴 Below Average'}</p>
+            </div>
+            <button class="btn" onclick="window.location='/download_pdf/${currentResultId}'">📄 PDF Report Card Download Karo</button>
+        `;
+
+        // Bar Chart
+        if (barChart) barChart.destroy();
+        barChart = new Chart(document.getElementById('barChart'), {
+            type: 'bar',
+            data: {
+                labels: data.subjects.map(s => s.subject),
+                datasets: [{
+                    label: 'Marks',
+                    data: data.subjects.map(s => s.marks),
+                    backgroundColor: data.subjects.map(s => s.passed ? '#2ecc71' : '#e74c3c'),
+                    borderRadius: 6
+                }]
+            },
+            options: { plugins: { legend: { display: false } }, scales: { y: { max: 100, beginAtZero: true } } }
+        });
+
+        // Pie Chart
+        const passed = data.subjects.filter(s => s.passed).length;
+        const failed = data.subjects.length - passed;
+        if (pieChart) pieChart.destroy();
+        pieChart = new Chart(document.getElementById('pieChart'), {
+            type: 'pie',
+            data: {
+                labels: ['Pass', 'Fail'],
+                datasets: [{ data: [passed, failed], backgroundColor: ['#2ecc71', '#e74c3c'] }]
+            }
+        });
+
+        // Line Chart (trend)
+        if (data.trend && data.trend.length > 1) {
+            if (lineChart) lineChart.destroy();
+            lineChart = new Chart(document.getElementById('lineChart'), {
+                type: 'line',
+                data: {
+                    labels: data.trend.map(t => t.exam),
+                    datasets: [{
+                        label: 'Percentage',
+                        data: data.trend.map(t => t.percentage),
+                        borderColor: '#0f3460',
+                        backgroundColor: 'rgba(15,52,96,0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: { scales: { y: { max: 100, beginAtZero: true } } }
+            });
+        }
+
+        sec.scrollIntoView({ behavior: 'smooth' });
+    }
+</script>
+</body>
+</html>
